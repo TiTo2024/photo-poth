@@ -45,8 +45,11 @@ public sealed class PhotosController(IPhotoStorageService photoStorage) : Contro
                 request.Photo.Length,
                 cancellationToken);
 
-            var response = new PhotoUploadResponse(storedPhoto.Id, storedPhoto.DownloadUrl);
-            return Created(storedPhoto.DownloadUrl, response);
+            var response = new PhotoUploadResponse(
+                storedPhoto.Id,
+                storedPhoto.PreviewUrl,
+                storedPhoto.DownloadUrl);
+            return CreatedAtAction(nameof(Get), new { id = storedPhoto.Id }, response);
         }
         catch (InvalidDataException exception)
         {
@@ -57,5 +60,21 @@ public sealed class PhotosController(IPhotoStorageService photoStorage) : Contro
                 Status = StatusCodes.Status400BadRequest
             });
         }
+    }
+
+    [HttpGet("{id}")]
+    [ProducesResponseType<PhotoUploadResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PhotoUploadResponse>> Get(
+        string id,
+        CancellationToken cancellationToken)
+    {
+        var photo = await photoStorage.GetAsync(id, cancellationToken);
+        if (photo is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(new PhotoUploadResponse(photo.Id, photo.PreviewUrl, photo.DownloadUrl));
     }
 }

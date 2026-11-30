@@ -85,22 +85,83 @@ public sealed class PhotoStorageService : IPhotoStorageService
 
         await _s3Client.PutObjectAsync(putRequest, cancellationToken);
 
-        var downloadUrl = string.IsNullOrWhiteSpace(_options.PublicBaseUrl)
-            ? _s3Client.GetPreSignedURL(new GetPreSignedUrlRequest
-            {
-                BucketName = _options.BucketName,
-                Key = storageKey,
-                Expires = DateTime.UtcNow.AddHours(Math.Max(1, _options.PresignedUrlExpiryHours)),
-                Protocol = Protocol.HTTPS
-            })
+        var expires = DateTime.UtcNow.AddHours(Math.Max(1, _options.PresignedUrlExpiryHours));
+        var previewUrl = string.IsNullOrWhiteSpace(_options.PublicBaseUrl)
+            ? CreatePreSignedUrl(storageKey, expires)
             : $"{_options.PublicBaseUrl.TrimEnd('/')}/{storageKey}";
+        var downloadUrl = CreatePreSignedUrl(
+            storageKey,
+            expires,
+            $"attachment; filename=\"For-The-Music-{id}{extension}\"");
 
         if (!string.IsNullOrWhiteSpace(_options.PostgresConnectionString))
         {
-            await SaveSessionToPostgresAsync(id, downloadUrl, storageKey, cancellationToken);
+            await SaveSessionToPostgresAsync(id, previewUrl, storageKey, cancellationToken);
         }
 
-        return new StoredPhoto(id, fileName, downloadUrl);
+        return new StoredPhoto(id, fileName, previewUrl, downloadUrl);
+    }
+
+    public async Task<StoredPhoto?> GetAsync(string id, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(_options.PostgresConnectionString))
+        {
+            throw new InvalidOperationException("PostgreSQL must be configured to look up saved photos.");
+        }
+
+        var connectionString = NormalizePostgresConnectionString(_options.PostgresConnectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string sql = """
+            SELECT storage_key
+            FROM photo_sessions
+            WHERE session_code = @session_code;
+            """;
+
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("session_code", id);
+        var storageKey = await command.ExecuteScalarAsync(cancellationToken) as string;
+        if (string.IsNullOrWhiteSpace(storageKey))
+        {
+            return null;
+        }
+
+        var fileName = Path.GetFileName(storageKey);
+        var expires = DateTime.UtcNow.AddHours(Math.Max(1, _options.PresignedUrlExpiryHours));
+        var previewUrl = string.IsNullOrWhiteSpace(_options.PublicBaseUrl)
+            ? CreatePreSignedUrl(storageKey, expires)
+            : $"{_options.PublicBaseUrl.TrimEnd('/')}/{storageKey}";
+        var downloadUrl = CreatePreSignedUrl(
+            storageKey,
+            expires,
+            $"attachment; filename=\"For-The-Music-{id}{Path.GetExtension(fileName)}\"");
+
+        return new StoredPhoto(id, fileName, previewUrl, downloadUrl);
+    }
+
+    private string CreatePreSignedUrl(
+        string storageKey,
+        DateTime expires,
+        string? contentDisposition = null)
+    {
+        var request = new GetPreSignedUrlRequest
+        {
+            BucketName = _options.BucketName,
+            Key = storageKey,
+            Expires = expires,
+            Protocol = Protocol.HTTPS
+        };
+
+        if (contentDisposition is not null)
+        {
+            request.ResponseHeaderOverrides = new ResponseHeaderOverrides
+            {
+                ContentDisposition = contentDisposition
+            };
+        }
+
+        return _s3Client.GetPreSignedURL(request);
     }
 
     private async Task SaveSessionToPostgresAsync(

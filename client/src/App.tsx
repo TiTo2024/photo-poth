@@ -3,20 +3,21 @@ import { CameraScreen } from './components/CameraScreen'
 import { ResultScreen } from './components/ResultScreen'
 import { ReviewScreen } from './components/ReviewScreen'
 import { WelcomeScreen } from './components/WelcomeScreen'
-import { savePhoto } from './services/photoApi'
+import { DownloadScreen } from './components/DownloadScreen'
+import { savePhoto, type SavedPhoto } from './services/photoApi'
 import './App.css'
 
 type BoothScreen = 'welcome' | 'camera' | 'review' | 'result'
-
-interface SavedPhoto {
-  id: string
-  downloadUrl: string
-}
 
 function App() {
   const [screen, setScreen] = useState<BoothScreen>('welcome')
   const [capturedPhoto, setCapturedPhoto] = useState<Blob | null>(null)
   const [savedPhoto, setSavedPhoto] = useState<SavedPhoto | null>(null)
+  const downloadPhotoId = new URLSearchParams(window.location.search).get('photo')
+
+  if (downloadPhotoId) {
+    return <DownloadScreen photoId={downloadPhotoId} />
+  }
 
   function choosePhoto(photo: Blob) {
     setCapturedPhoto(photo)
@@ -50,7 +51,7 @@ function App() {
   }
 
   if (screen === 'result' && savedPhoto) {
-    return <ResultScreen photo={savedPhoto} onStartOver={startOver} onTakeAnother={() => setScreen('camera')} />
+    return <ResultScreen photo={savedPhoto} onStartOver={startOver} />
   }
 
   return <WelcomeScreen onStart={() => setScreen('camera')} />

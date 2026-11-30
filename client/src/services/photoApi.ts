@@ -1,20 +1,15 @@
 export interface SavedPhoto {
   id: string
+  previewUrl: string
   downloadUrl: string
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 
-export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
-  const formData = new FormData()
-  formData.append('photo', photo, 'for-the-music.jpg')
-
+async function requestPhoto(url: string, init?: RequestInit): Promise<SavedPhoto> {
   let response: Response
   try {
-    response = await fetch(`${apiBaseUrl}/api/photos`, {
-      method: 'POST',
-      body: formData,
-    })
+    response = await fetch(url, init)
   } catch (reason) {
     if (reason instanceof TypeError) {
       throw new Error('Could not reach the photo service. Make sure the API server is running, then try again.', {
@@ -46,9 +41,27 @@ export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
     )
   }
 
-  if (!payload?.id || !payload.downloadUrl) {
-    throw new Error('The photo was saved, but the download link is missing.')
+  if (!payload?.id || !payload.previewUrl || !payload.downloadUrl) {
+    throw new Error('The photo service returned incomplete photo links.')
   }
 
-  return { id: payload.id, downloadUrl: payload.downloadUrl }
+  return {
+    id: payload.id,
+    previewUrl: payload.previewUrl,
+    downloadUrl: payload.downloadUrl,
+  }
+}
+
+export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
+  const formData = new FormData()
+  formData.append('photo', photo, 'for-the-music.jpg')
+
+  return requestPhoto(`${apiBaseUrl}/api/photos`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export async function getSavedPhoto(id: string): Promise<SavedPhoto> {
+  return requestPhoto(`${apiBaseUrl}/api/photos/${encodeURIComponent(id)}`)
 }
