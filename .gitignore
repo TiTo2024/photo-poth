@@ -1,0 +1,11 @@
+node_modules/
+client/node_modules/
+server/node_modules/
+dist/
+client/dist/
+bin/
+obj/
+publish/
+.env
+.env.local
+.env.*.local
