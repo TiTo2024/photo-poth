@@ -109,8 +109,23 @@ public sealed class PhotoStorageService : IPhotoStorageService
         string storageKey,
         CancellationToken cancellationToken)
     {
-        await using var connection = new NpgsqlConnection(_options.PostgresConnectionString);
+        var connectionString = NormalizePostgresConnectionString(_options.PostgresConnectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
+
+        const string ensureTableSql = """
+            CREATE TABLE IF NOT EXISTS photo_sessions (
+                session_code text PRIMARY KEY,
+                photo_url text NOT NULL,
+                storage_key text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            );
+            """;
+
+        await using (var ensureTableCommand = new NpgsqlCommand(ensureTableSql, connection))
+        {
+            await ensureTableCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
 
         const string sql = """
             INSERT INTO photo_sessions (session_code, photo_url, storage_key)
@@ -124,6 +139,59 @@ public sealed class PhotoStorageService : IPhotoStorageService
         cmd.Parameters.AddWithValue("storage_key", storageKey);
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static string NormalizePostgresConnectionString(string connectionString)
+    {
+        var trimmedConnectionString = connectionString.Trim();
+        if (!Uri.TryCreate(trimmedConnectionString, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != "postgres" && uri.Scheme != "postgresql"))
+        {
+            return new NpgsqlConnectionStringBuilder(trimmedConnectionString).ConnectionString;
+        }
+
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+        if (userInfo.Length != 2 || string.IsNullOrWhiteSpace(database))
+        {
+            throw new InvalidOperationException("The PostgreSQL URI must include username, password, and database.");
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.IsDefaultPort ? 5432 : uri.Port,
+            Database = database,
+            Username = Uri.UnescapeDataString(userInfo[0]),
+            Password = Uri.UnescapeDataString(userInfo[1]),
+            SslMode = SslMode.Require
+        };
+
+        foreach (var parameter in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = parameter.Split('=', 2);
+            var key = Uri.UnescapeDataString(parts[0]);
+            var value = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
+            var builderKey = key.ToLowerInvariant() switch
+            {
+                "sslmode" => "SSL Mode",
+                "channel_binding" => "Channel Binding",
+                "application_name" => "Application Name",
+                "connect_timeout" => "Timeout",
+                "command_timeout" => "Command Timeout",
+                "sslrootcert" => "Root Certificate",
+                "sslcert" => "SSL Certificate",
+                "sslkey" => "SSL Key",
+                "sslpassword" => "SSL Password",
+                "target_session_attrs" => "Target Session Attributes",
+                "load_balance_hosts" => "Load Balance Hosts",
+                _ => key.Replace('_', ' ')
+            };
+
+            builder[builderKey] = value;
+        }
+
+        return builder.ConnectionString;
     }
 
     private static string? GetImageExtension(byte[] header, int length)

@@ -1,5 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 
+function getCameraAccessError(error: unknown) {
+  const name = error instanceof DOMException ? error.name : ''
+
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Camera permission is blocked. Allow camera access for this site in your browser settings, then try again.'
+  }
+
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No camera was found. Connect a camera or choose a photo instead.'
+  }
+
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'The camera is already in use or unavailable. Close other apps using it, then try again.'
+  }
+
+  if (name === 'OverconstrainedError') {
+    return 'This camera cannot use the requested settings. Try another camera or choose a photo instead.'
+  }
+
+  return 'Could not start the camera. Check your camera connection and browser permissions, or choose a photo instead.'
+}
+
 export function useCamera() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -32,9 +54,9 @@ export function useCamera() {
         } else {
           currentStream.getTracks().forEach((track) => track.stop())
         }
-      } catch {
+      } catch (reason) {
         if (active) {
-          setError('Camera access is unavailable. Check your camera permission or choose a photo.')
+          setError(getCameraAccessError(reason))
         }
       }
     }
