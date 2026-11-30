@@ -2,11 +2,6 @@ using PhotoBooth.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var webRoot = builder.Environment.WebRootPath
-    ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
-Directory.CreateDirectory(Path.Combine(webRoot, "photos"));
-builder.Environment.WebRootPath = webRoot;
-
 var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
     ?? ["http://localhost:5173"];
 
@@ -29,7 +24,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Frontend");
-app.UseStaticFiles();
 app.MapControllers();
 
 app.Run();

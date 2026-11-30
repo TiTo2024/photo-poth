@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using PhotoBooth.Api.Models;
 using PhotoBooth.Api.Services;
 
@@ -7,9 +6,7 @@ namespace PhotoBooth.Api.Controllers;
 
 [ApiController]
 [Route("api/photos")]
-public sealed class PhotosController(
-    IPhotoStorageService photoStorage,
-    IOptions<PhotoStorageOptions> storageOptions) : ControllerBase
+public sealed class PhotosController(IPhotoStorageService photoStorage) : ControllerBase
 {
     private const long MultipartOverheadBytes = 64 * 1024;
 
@@ -47,14 +44,9 @@ public sealed class PhotosController(
                 content,
                 request.Photo.Length,
                 cancellationToken);
-            var publicBaseUrl = storageOptions.Value.PublicBaseUrl;
-            var baseUrl = string.IsNullOrWhiteSpace(publicBaseUrl)
-                ? $"{Request.Scheme}://{Request.Host}{Request.PathBase}"
-                : publicBaseUrl.TrimEnd('/');
-            var downloadUrl = $"{baseUrl}/photos/{Uri.EscapeDataString(storedPhoto.FileName)}";
-            var response = new PhotoUploadResponse(storedPhoto.Id, downloadUrl);
 
-            return Created(downloadUrl, response);
+            var response = new PhotoUploadResponse(storedPhoto.Id, storedPhoto.DownloadUrl);
+            return Created(storedPhoto.DownloadUrl, response);
         }
         catch (InvalidDataException exception)
         {

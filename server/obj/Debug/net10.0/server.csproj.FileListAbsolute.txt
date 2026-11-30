@@ -32,3 +32,12 @@ F:\vs\photo poth\server\obj\Debug\net10.0\PhotoBooth.Api.pdb
 F:\vs\photo poth\server\obj\Debug\net10.0\server.genruntimeconfig.cache
 F:\vs\photo poth\server\obj\Debug\net10.0\ref\PhotoBooth.Api.dll
 F:\vs\photo poth\server\bin\Debug\net10.0\PhotoBooth.Api.staticwebassets.runtime.json
+f:\vs\photo poth\server\bin\Debug\net10.0\AWSSDK.Core.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\AWSSDK.Extensions.Numerics.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\AWSSDK.S3.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\Microsoft.Extensions.Logging.Abstractions.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\Npgsql.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\System.Diagnostics.DiagnosticSource.dll
+f:\vs\photo poth\server\bin\Debug\net10.0\System.IO.Hashing.dll
+f:\vs\photo poth\server\obj\Debug\net10.0\server.sourcelink.json

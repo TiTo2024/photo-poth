@@ -1,16 +1,38 @@
+using Amazon.Runtime;
+using Amazon.S3;
+using Amazon.S3.Model;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
 namespace PhotoBooth.Api.Services;
 
 public sealed class PhotoStorageService : IPhotoStorageService
 {
     public const long MaxPhotoBytes = 20 * 1024 * 1024;
-    private readonly string _photoDirectory;
+    private readonly PhotoStorageOptions _options;
+    private readonly IAmazonS3 _s3Client;
 
-    public PhotoStorageService(IWebHostEnvironment environment)
+    public PhotoStorageService(IOptions<PhotoStorageOptions> options)
     {
-        var webRoot = environment.WebRootPath
-            ?? Path.Combine(environment.ContentRootPath, "wwwroot");
-        _photoDirectory = Path.Combine(webRoot, "photos");
-        Directory.CreateDirectory(_photoDirectory);
+        _options = options.Value;
+
+        if (string.IsNullOrWhiteSpace(_options.ServiceUrl) ||
+            string.IsNullOrWhiteSpace(_options.AccessKey) ||
+            string.IsNullOrWhiteSpace(_options.SecretKey) ||
+            string.IsNullOrWhiteSpace(_options.BucketName))
+        {
+            throw new InvalidOperationException("Neon Object Storage settings are incomplete.");
+        }
+
+        var credentials = new BasicAWSCredentials(_options.AccessKey, _options.SecretKey);
+        var config = new AmazonS3Config
+        {
+            ServiceURL = _options.ServiceUrl,
+            AuthenticationRegion = _options.Region,
+            ForcePathStyle = true
+        };
+
+        _s3Client = new AmazonS3Client(credentials, config);
     }
 
     public async Task<StoredPhoto> SaveAsync(
@@ -42,21 +64,66 @@ public sealed class PhotoStorageService : IPhotoStorageService
             throw new InvalidDataException("Only JPEG and PNG photos are supported.");
         }
 
+        var contentType = extension == ".png" ? "image/png" : "image/jpeg";
         var id = Guid.NewGuid().ToString("N");
         var fileName = $"{id}{extension}";
-        var filePath = Path.Combine(_photoDirectory, fileName);
+        var storageKey = $"photobooth/{fileName}";
 
-        await using var destination = new FileStream(
-            filePath,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 81920,
-            useAsync: true);
-        await destination.WriteAsync(header.AsMemory(0, headerLength), cancellationToken);
-        await content.CopyToAsync(destination, cancellationToken);
+        await using var uploadStream = new MemoryStream();
+        await uploadStream.WriteAsync(header.AsMemory(0, headerLength), cancellationToken);
+        await content.CopyToAsync(uploadStream, cancellationToken);
+        uploadStream.Position = 0;
 
-        return new StoredPhoto(id, fileName);
+        var putRequest = new PutObjectRequest
+        {
+            BucketName = _options.BucketName,
+            Key = storageKey,
+            InputStream = uploadStream,
+            ContentType = contentType,
+            DisablePayloadSigning = true
+        };
+
+        await _s3Client.PutObjectAsync(putRequest, cancellationToken);
+
+        var downloadUrl = string.IsNullOrWhiteSpace(_options.PublicBaseUrl)
+            ? _s3Client.GetPreSignedURL(new GetPreSignedUrlRequest
+            {
+                BucketName = _options.BucketName,
+                Key = storageKey,
+                Expires = DateTime.UtcNow.AddHours(Math.Max(1, _options.PresignedUrlExpiryHours)),
+                Protocol = Protocol.HTTPS
+            })
+            : $"{_options.PublicBaseUrl.TrimEnd('/')}/{storageKey}";
+
+        if (!string.IsNullOrWhiteSpace(_options.PostgresConnectionString))
+        {
+            await SaveSessionToPostgresAsync(id, downloadUrl, storageKey, cancellationToken);
+        }
+
+        return new StoredPhoto(id, fileName, downloadUrl);
+    }
+
+    private async Task SaveSessionToPostgresAsync(
+        string sessionCode,
+        string photoUrl,
+        string storageKey,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(_options.PostgresConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string sql = """
+            INSERT INTO photo_sessions (session_code, photo_url, storage_key)
+            VALUES (@session_code, @photo_url, @storage_key)
+            ON CONFLICT (session_code) DO NOTHING;
+            """;
+
+        await using var cmd = new NpgsqlCommand(sql, connection);
+        cmd.Parameters.AddWithValue("session_code", sessionCode);
+        cmd.Parameters.AddWithValue("photo_url", photoUrl);
+        cmd.Parameters.AddWithValue("storage_key", storageKey);
+
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static string? GetImageExtension(byte[] header, int length)
