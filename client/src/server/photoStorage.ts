@@ -8,7 +8,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { ApiError } from './errors'
+import { ApiError } from './errors.js'
 
 export const maxPhotoBytes = 20 * 1024 * 1024
 export type PhotoContentType = 'image/jpeg' | 'image/png'

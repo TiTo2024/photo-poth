@@ -11,7 +11,6 @@ interface UploadSession {
   uploadFields: Record<string, string>
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 const maxPhotoBytes = 20 * 1024 * 1024
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -98,7 +97,7 @@ export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
     throw new Error('Photos must be between 1 byte and 20 MB.')
   }
 
-  const sessionPayload = await requestJson(`${apiBaseUrl}/api/photos`, {
+  const sessionPayload = await requestJson('/api/photos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contentType: photo.type, size: photo.size }),
@@ -144,7 +143,7 @@ export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
     throw new Error(`Photo storage rejected the upload (HTTP ${uploadResponse.status}).`)
   }
 
-  const savedPhoto = await requestJson(`${apiBaseUrl}/api/photos/complete`, {
+  const savedPhoto = await requestJson('/api/photos/complete', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -158,6 +157,6 @@ export async function savePhoto(photo: Blob): Promise<SavedPhoto> {
 
 export async function getSavedPhoto(id: string): Promise<SavedPhoto> {
   return readSavedPhoto(
-    await requestJson(`${apiBaseUrl}/api/photos/${encodeURIComponent(id)}`),
+    await requestJson(`/api/photos/${encodeURIComponent(id)}`),
   )
 }

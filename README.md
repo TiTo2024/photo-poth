@@ -47,7 +47,7 @@ npm run lint
 
 ## Production deployment
 
-The existing Vercel project is at `https://client-rho-neon-16.vercel.app`. Set its Root Directory to `client` if it is not already set, then add these Production environment variables in the Vercel project settings:
+The Vercel project is at `https://photo-poth.vercel.app`. Set its Root Directory to `client` if it is not already set, then add these Production environment variables in that project's settings:
 
 - `AWS_ENDPOINT_URL_S3`
 - `AWS_ACCESS_KEY_ID`
@@ -56,9 +56,9 @@ The existing Vercel project is at `https://client-rho-neon-16.vercel.app`. Set i
 - `PhotoStorage__BucketName`
 - `DATABASE_URL` (a PostgreSQL connection URI from Neon)
 
-The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The S3 values connect to the existing Neon Object Storage bucket. Ensure its CORS configuration allows browser `POST` requests from the Vercel origin; Neon-created buckets allow browser uploads by default. `DATABASE_URL` connects to the existing Neon PostgreSQL database. The API creates the `photo_sessions` table if needed. Do not set `VITE_API_BASE_URL` or `VITE_API_URL` in Production: the browser calls the same-origin Vercel Functions.
+The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The S3 values connect to the existing Neon Object Storage bucket. Ensure its CORS configuration allows browser `POST` requests from the Vercel origin; Neon-created buckets allow browser uploads by default. `DATABASE_URL` connects to the existing Neon PostgreSQL database. The API creates the `photo_sessions` table if needed. The frontend calls same-origin Vercel Functions directly; remove any old `VITE_API_URL` or `VITE_API_BASE_URL` setting that points at the separate `client` project.
 
-After saving the variables, redeploy the Vercel project and verify `https://client-rho-neon-16.vercel.app/api/health`. The QR code opens the permanent Vercel photo page; each visit requests fresh signed URLs. Photos stay available while the corresponding object and database record remain.
+After saving the variables, redeploy the Vercel project and verify `https://photo-poth.vercel.app/api/health`. The QR code opens the permanent Vercel photo page; each visit requests fresh signed URLs. Photos stay available while the corresponding object and database record remain.
 
 The ignored local `server/appsettings.Development.json` contains credentials from the previous backend setup. Rotate the storage keys and database password before adding new values to Vercel. Do not commit credentials or paste them into chat.
 

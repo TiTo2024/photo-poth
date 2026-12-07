@@ -149,7 +149,7 @@ Set these variables in the Vercel project:
 - `PhotoStorage__BucketName`
 - `DATABASE_URL` (Neon PostgreSQL URI)
 
-The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The Vercel project Root Directory must be `client`. Leave `VITE_API_BASE_URL` and `VITE_API_URL` unset in Production so the frontend calls the same-origin Functions. Keep secrets in Vercel settings or the ignored local `.env.local` file, never in source control.
+The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The Vercel project Root Directory must be `client`. The frontend calls same-origin Functions directly, so remove any old `VITE_API_BASE_URL` or `VITE_API_URL` variable pointing to the separate `client` project. Keep secrets in Vercel settings or the ignored local `.env.local` file, never in source control.
 
 ## Common Development Commands
 

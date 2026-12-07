@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '../../src/server/vercel'
-import { savePhotoSession } from '../../src/server/database'
-import { getRequestBody, sendApiError } from '../../src/server/errors'
+import { savePhotoSession } from '../../src/server/database.js'
+import { getRequestBody, sendApiError } from '../../src/server/errors.js'
 import {
   createPhotoUrls,
   getPhotoStorageKey,
   isMissingPhotoError,
   verifyPhotoUpload,
   type PhotoContentType,
-} from '../../src/server/photoStorage'
+} from '../../src/server/photoStorage.js'
 
 const photoIdPattern = /^[a-f0-9]{32}$/
 

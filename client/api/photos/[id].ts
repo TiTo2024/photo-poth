@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '../../src/server/vercel'
-import { getPhotoStorageKey as getSavedPhotoStorageKey } from '../../src/server/database'
-import { sendApiError } from '../../src/server/errors'
-import { createPhotoUrls } from '../../src/server/photoStorage'
+import { getPhotoStorageKey as getSavedPhotoStorageKey } from '../../src/server/database.js'
+import { sendApiError } from '../../src/server/errors.js'
+import { createPhotoUrls } from '../../src/server/photoStorage.js'
 
 const photoIdPattern = /^[a-f0-9]{32}$/
 

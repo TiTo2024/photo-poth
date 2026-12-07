@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import type { VercelRequest, VercelResponse } from '../src/server/vercel'
-import { getRequestBody, sendApiError } from '../src/server/errors'
+import { getRequestBody, sendApiError } from '../src/server/errors.js'
 import {
   createPhotoUpload,
   getPhotoStorageKey,
   maxPhotoBytes,
   type PhotoContentType,
-} from '../src/server/photoStorage'
+} from '../src/server/photoStorage.js'
 
 function isPhotoContentType(value: unknown): value is PhotoContentType {
   return value === 'image/jpeg' || value === 'image/png'
