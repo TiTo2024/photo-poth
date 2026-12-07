@@ -142,14 +142,14 @@ Canvas JPEG
 
 Set these variables in the Vercel project:
 
-- `PhotoStorage__ServiceUrl`
-- `PhotoStorage__AccessKey`
-- `PhotoStorage__SecretKey`
+- `AWS_ENDPOINT_URL_S3`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION`
 - `PhotoStorage__BucketName`
-- `PhotoStorage__Region`
 - `DATABASE_URL` (Neon PostgreSQL URI)
 
-The Vercel project Root Directory must be `client`. Leave `VITE_API_BASE_URL` unset in Production so the frontend calls the same-origin Functions. Keep secrets in Vercel settings or the ignored local `.env.local` file, never in source control.
+The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The Vercel project Root Directory must be `client`. Leave `VITE_API_BASE_URL` and `VITE_API_URL` unset in Production so the frontend calls the same-origin Functions. Keep secrets in Vercel settings or the ignored local `.env.local` file, never in source control.
 
 ## Common Development Commands
 

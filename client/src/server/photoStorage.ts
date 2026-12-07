@@ -21,8 +21,8 @@ interface PhotoStorageConfiguration {
 
 let storageConfiguration: PhotoStorageConfiguration | undefined
 
-function getRequiredEnvironmentVariable(name: string): string {
-  const value = process.env[name]?.trim()
+function getRequiredEnvironmentVariable(name: string, alias?: string): string {
+  const value = process.env[name]?.trim() || (alias && process.env[alias]?.trim())
   if (!value) {
     throw new Error(`The ${name} environment variable is not configured.`)
   }
@@ -46,12 +46,21 @@ function getStorageConfiguration(): PhotoStorageConfiguration {
   storageConfiguration = {
     bucketName: getRequiredEnvironmentVariable('PhotoStorage__BucketName'),
     client: new S3Client({
-      endpoint: getRequiredEnvironmentVariable('PhotoStorage__ServiceUrl'),
-      region: process.env.PhotoStorage__Region || 'eu-central-1',
+      endpoint: getRequiredEnvironmentVariable(
+        'PhotoStorage__ServiceUrl',
+        'AWS_ENDPOINT_URL_S3',
+      ),
+      region: process.env.PhotoStorage__Region || process.env.AWS_REGION || 'eu-central-1',
       forcePathStyle: true,
       credentials: {
-        accessKeyId: getRequiredEnvironmentVariable('PhotoStorage__AccessKey'),
-        secretAccessKey: getRequiredEnvironmentVariable('PhotoStorage__SecretKey'),
+        accessKeyId: getRequiredEnvironmentVariable(
+          'PhotoStorage__AccessKey',
+          'AWS_ACCESS_KEY_ID',
+        ),
+        secretAccessKey: getRequiredEnvironmentVariable(
+          'PhotoStorage__SecretKey',
+          'AWS_SECRET_ACCESS_KEY',
+        ),
       },
     }),
     signedUrlExpirySeconds: validExpiryHours * 60 * 60,

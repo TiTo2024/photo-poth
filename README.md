@@ -49,14 +49,14 @@ npm run lint
 
 The existing Vercel project is at `https://client-rho-neon-16.vercel.app`. Set its Root Directory to `client` if it is not already set, then add these Production environment variables in the Vercel project settings:
 
-- `PhotoStorage__ServiceUrl`
-- `PhotoStorage__AccessKey`
-- `PhotoStorage__SecretKey`
+- `AWS_ENDPOINT_URL_S3`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION`
 - `PhotoStorage__BucketName`
-- `PhotoStorage__Region`
 - `DATABASE_URL` (a PostgreSQL connection URI from Neon)
 
-The S3 values connect to the existing Neon Object Storage bucket. Ensure its CORS configuration allows browser `POST` requests from the Vercel origin; Neon-created buckets allow browser uploads by default. `DATABASE_URL` connects to the existing Neon PostgreSQL database. The API creates the `photo_sessions` table if needed. Do not set `VITE_API_BASE_URL` in Production: the browser calls the same-origin Vercel Functions.
+The API also accepts the equivalent `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, `PhotoStorage__SecretKey`, and `PhotoStorage__Region` names. The S3 values connect to the existing Neon Object Storage bucket. Ensure its CORS configuration allows browser `POST` requests from the Vercel origin; Neon-created buckets allow browser uploads by default. `DATABASE_URL` connects to the existing Neon PostgreSQL database. The API creates the `photo_sessions` table if needed. Do not set `VITE_API_BASE_URL` or `VITE_API_URL` in Production: the browser calls the same-origin Vercel Functions.
 
 After saving the variables, redeploy the Vercel project and verify `https://client-rho-neon-16.vercel.app/api/health`. The QR code opens the permanent Vercel photo page; each visit requests fresh signed URLs. Photos stay available while the corresponding object and database record remain.
 
