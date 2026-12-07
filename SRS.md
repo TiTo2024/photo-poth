@@ -4,7 +4,7 @@
 
 The application is an interactive touchscreen photo booth for the fictional Sony WH-1000XM6 “For The Music” launch experience.
 
-The experience is a React frontend operated on a large display, with an ASP.NET Core Web API responsible for storing the finished portrait and returning a downloadable URL.
+The experience is a React frontend operated on a large display, with TypeScript Vercel Functions responsible for storing the finished portrait and returning downloadable URLs.
 
 This is an independent assessment and is not affiliated with Sony.
 
@@ -127,7 +127,7 @@ The deployed experience should use HTTPS or `localhost`, as required by browser 
 
 Frontend UI components shall be separate from camera hooks and API/frame logic.
 
-Backend responsibilities shall be divided into controllers, models, and storage services.
+API responsibilities shall be divided into Vercel Function routes and server-only storage/database helpers.
 
 ## 6. System Architecture
 
@@ -135,10 +135,10 @@ Backend responsibilities shall be divided into controllers, models, and storage 
 Browser / React
   -> Camera and file input
   -> Canvas portrait compositor
-  -> multipart photo upload
-  -> ASP.NET Core API
-  -> wwwroot/photos
-  -> static downloadable URL
+  -> presigned upload form from Vercel Function
+  -> Neon S3-compatible object storage
+  -> Neon PostgreSQL photo lookup
+  -> fresh signed download URL from Vercel Function
   -> QR code
 ```
 
@@ -148,23 +148,34 @@ Browser / React
 
 Request:
 
-- Multipart field: `photo`
-- Maximum request payload: 20 MB plus multipart overhead
+- JSON fields: `contentType` (`image/jpeg` or `image/png`) and `size`
+- Success response includes a storage upload URL, signed form fields, and photo ID
+
+The browser uploads the image directly to the returned storage URL, with a maximum size of 20 MB.
+
+### POST /api/photos/complete
+
+Request:
+
+- JSON fields: photo `id` and `contentType`
 
 Success response:
 
-```json
-{
-  "id": "generated-photo-id",
-  "downloadUrl": "http://host/photos/generated-file.jpg"
-}
-```
+- `201 Created`: verified photo links (`id`, `previewUrl`, and `downloadUrl`)
 
-Status:
+### GET /api/photos/{id}
 
-- `201 Created`: Photo stored successfully
-- `400 Bad Request`: Empty or unsupported photo
-- `413 Payload Too Large`: Photo exceeds the size limit
+- `200 OK`: fresh signed preview and download URLs for the photo
+- `404 Not Found`: photo ID does not exist
+
+### GET /api/health
+
+- `200 OK`: API function is available
+
+Upload errors:
+
+- `400 Bad Request`: invalid, incomplete, or unsupported photo
+- `500 Internal Server Error`: storage or database operation failed
 
 ## 8. Acceptance Criteria
 

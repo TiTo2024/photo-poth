@@ -14,30 +14,26 @@ A touch-first photo booth inspired by the supplied Sony WH-1000XM6 assessment br
 
 ```text
 client/  React + TypeScript + Vite; camera, canvas compositing, accessible kiosk screens
-server/  ASP.NET Core Web API; photo upload, S3-compatible object storage, PostgreSQL photo lookup
+client/api/  Vercel Node.js Functions; photo upload, health check, and QR lookup
 ```
 
-The browser creates the finished, single-photo frame with Canvas and uploads that JPEG to `POST /api/photos`. The API validates the JPEG/PNG signature, stores it in S3-compatible object storage, and saves the photo ID and storage key in PostgreSQL so QR download links can request fresh signed URLs. `GET /api/health` is available for a health check. In development, Vite proxies `/api` and `/photos` to the API.
+The browser creates the framed portrait with Canvas, requests a short-lived S3-compatible upload form from `POST /api/photos`, and uploads directly to Neon Object Storage. `POST /api/photos/complete` verifies the uploaded image, then stores its ID and storage key in PostgreSQL. `GET /api/photos/{id}` issues fresh signed preview and download URLs for the QR page. `GET /api/health` is available for a health check. The frontend and API are deployed from the same Vercel project and origin.
 
 ## Run locally
 
-Requirements: .NET 10 SDK and Node.js/npm.
+Requirements: Node.js/npm and access to the Vercel project environment.
 
-Start the API in one terminal:
-
-```powershell
-dotnet run --project server\server.csproj --launch-profile http
-```
-
-Start the frontend in a second terminal:
+Run the frontend and API functions together:
 
 ```powershell
 Set-Location client
 npm install
+npx --yes vercel@latest link
+npx --yes vercel@latest env pull .env.local
 npm run dev
 ```
 
-Open the Vite URL (normally `http://localhost:5173`). Allow camera access, or use **Choose a photo**. On localhost, modern browsers permit camera access without HTTPS.
+Open the local Vercel URL printed by the CLI. Allow camera access, or use **Choose a photo**. `.env.local` contains secrets and must not be committed.
 
 The camera screen requests the browser Screen Wake Lock API and reacquires it when the kiosk tab becomes visible again. If the browser does not support wake locks, it displays a reminder to disable the device's auto-lock setting.
 
@@ -49,28 +45,26 @@ npm run build
 npm run lint
 ```
 
-Build the API:
-
-```powershell
-dotnet build server\server.csproj
-```
-
 ## Production deployment
 
-The frontend is deployed to Vercel at `https://client-rho-neon-16.vercel.app`. Vercel does not host this ASP.NET Core API as a Vercel Function, so the API runs as a Docker web service on Render; the `render.yaml` Blueprint defines that service. The Blueprint uses Render's smallest always-on paid web-service plan; the free plan suspends services after inactivity.
+The existing Vercel project is at `https://client-rho-neon-16.vercel.app`. Set its Root Directory to `client` if it is not already set, then add these Production environment variables in the Vercel project settings:
 
-1. In Render, create a **Blueprint** from this GitHub repository and apply `render.yaml`.
-2. In the new service's environment settings, provide `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, and `PhotoStorage__SecretKey` for the S3-compatible bucket, plus `PhotoStorage__PostgresConnectionString` for PostgreSQL. These are required for photo uploads and QR photo lookups. Keep the values in the hosting dashboard, never in committed files.
-3. After Render deploys, check `https://<your-api-service>.onrender.com/api/health`.
-4. In Vercel project settings, add `VITE_API_BASE_URL` with the API origin only (for example `https://<your-api-service>.onrender.com`) for Production, then redeploy the frontend. This is a build-time variable.
+- `PhotoStorage__ServiceUrl`
+- `PhotoStorage__AccessKey`
+- `PhotoStorage__SecretKey`
+- `PhotoStorage__BucketName`
+- `PhotoStorage__Region`
+- `DATABASE_URL` (a PostgreSQL connection URI from Neon)
 
-The Render Blueprint allows the existing Vercel production origin through CORS. If the Vercel project uses a different production domain, update `Cors__Origins__0` in Render to that exact origin. The QR code points to the permanent Vercel photo page; the API looks up the photo ID and issues fresh signed storage URLs when that page is opened. Photos remain available as long as they are retained in object storage and their PostgreSQL records remain present.
+The S3 values connect to the existing Neon Object Storage bucket. Ensure its CORS configuration allows browser `POST` requests from the Vercel origin; Neon-created buckets allow browser uploads by default. `DATABASE_URL` connects to the existing Neon PostgreSQL database. The API creates the `photo_sessions` table if needed. Do not set `VITE_API_BASE_URL` in Production: the browser calls the same-origin Vercel Functions.
 
-The ignored local `server/appsettings.Development.json` contains deployment credentials; rotate its storage keys and database password before using them in hosting settings. The file is not tracked by Git.
+After saving the variables, redeploy the Vercel project and verify `https://client-rho-neon-16.vercel.app/api/health`. The QR code opens the permanent Vercel photo page; each visit requests fresh signed URLs. Photos stay available while the corresponding object and database record remain.
+
+The ignored local `server/appsettings.Development.json` contains credentials from the previous backend setup. Rotate the storage keys and database password before adding new values to Vercel. Do not commit credentials or paste them into chat.
 
 ## Kiosk and QR usage
 
-Camera access and screen wake locks require HTTPS outside localhost. Set `VITE_API_BASE_URL` to the API origin and `Cors__Origins__0` (and further indexed `Cors__Origins__1`, etc. as needed) to the exact frontend origins. `PhotoStorage__PublicBaseUrl` is only for an externally accessible object-storage URL used for photo previews; leave it empty to use signed storage URLs. The QR code opens the frontend's `?photo=<id>` page, which retrieves fresh signed URLs from the API. Keep the kiosk device connected to power and disable its system-level sleep timer as a fallback.
+Camera access and screen wake locks require HTTPS outside localhost. The production frontend and API share one HTTPS origin. The QR code opens the frontend's `?photo=<id>` page, which retrieves fresh signed URLs from the API. Keep the kiosk device connected to power and disable its system-level sleep timer as a fallback.
 
 Photos are stored in the configured object-storage bucket. Configure an appropriate retention policy for event photos.
 

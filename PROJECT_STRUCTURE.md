@@ -5,7 +5,8 @@
 ```text
 photo poth/
 ├── client/                 React + TypeScript frontend
-├── server/                 ASP.NET Core backend
+│   ├── api/                 Vercel Node.js Functions
+│   └── src/server/          S3-compatible storage and Neon database helpers
 ├── package.json            Root package entry
 ├── SRS.md                  Software requirements
 ├── PROJECT_STRUCTURE.md    This development guide
@@ -16,17 +17,19 @@ photo poth/
 
 ```text
 client/
+├── api/                    Vercel Function routes
 ├── public/assets/          Welcome, campaign, product, and wordmark images
 ├── src/
 │   ├── components/         Screen and UI components
 │   ├── hooks/              Browser/camera lifecycle logic
 │   ├── lib/                Canvas framing logic
+│   ├── server/             Server-only storage and database helpers
 │   ├── services/           HTTP API calls
 │   ├── App.tsx             Screen routing/state
 │   ├── App.css             Shared responsive and visual styles
 │   └── index.css           Global variables and base styles
 ├── package.json
-└── vite.config.ts          Vite proxy and dev-server setup
+└── vite.config.ts          Vite dev-server setup
 ```
 
 ## Which File Controls Each Page
@@ -93,86 +96,74 @@ It holds the captured blob and the backend upload response.
 
 ### `services/photoApi.ts`
 
-- Sends framed photo as multipart field `photo`
-- Calls `/api/photos`
-- Validates the response
+- Requests a short-lived Neon Object Storage upload form
+- Uploads the framed photo directly to storage
+- Finalizes and retrieves saved photos through Vercel Functions
 
-## Backend Structure
+## Vercel API Structure
 
 ```text
-server/
-├── Controllers/
-│   ├── HealthController.cs
-│   └── PhotosController.cs
-├── Models/
-│   ├── PhotoUploadRequest.cs
-│   └── PhotoUploadResponse.cs
-├── Services/
-│   ├── IPhotoStorageService.cs
-│   ├── PhotoStorageOptions.cs
-│   └── PhotoStorageService.cs
-├── wwwroot/photos/          Stored downloadable portrait files
-├── appsettings.json         CORS and public URL configuration
-├── appsettings.Development.json
-└── Program.cs               Pipeline, CORS, static files, and DI setup
+client/api/
+├── health.ts                Health check function
+├── photos.ts                Create a signed upload form
+└── photos/
+    ├── complete.ts          Validate and save the uploaded photo
+    └── [id].ts              Issue fresh photo download URLs
+
+client/src/server/
+├── database.ts              Neon PostgreSQL photo lookup
+├── errors.ts                API error responses
+└── photoStorage.ts          Neon S3 upload and signed URL helpers
 ```
 
-## Backend Responsibilities
+## API Responsibilities
 
-| File | Responsibility |
+| Route/helper | Responsibility |
 | --- | --- |
-| `Program.cs` | App startup, static files, CORS, options, dependency injection |
-| `Controllers/PhotosController.cs` | Upload endpoint and public download URL creation |
-| `Controllers/HealthController.cs` | Health check endpoint |
-| `Models/PhotoUploadRequest.cs` | Multipart request shape |
-| `Models/PhotoUploadResponse.cs` | Upload response shape |
-| `Services/PhotoStorageService.cs` | Validation, filename generation, and disk storage |
-| `Services/PhotoStorageOptions.cs` | Config model for public base URL |
-| `appsettings.json` | CORS origin and public URL settings |
+| `POST /api/photos` | Create a short-lived presigned object-storage upload form |
+| `POST /api/photos/complete` | Verify image signature and persist its ID in Neon PostgreSQL |
+| `GET /api/photos/{id}` | Issue fresh presigned preview and download URLs |
+| `GET /api/health` | Health check |
+| `src/server/photoStorage.ts` | Neon S3 client, image validation, and presigned URLs |
+| `src/server/database.ts` | Create/query the `photo_sessions` table |
 
 ## Storage and Download Flow
 
 ```text
 Canvas JPEG
-  -> POST /api/photos
-  -> server validates JPEG/PNG
-  -> saves to server/wwwroot/photos/<id>.<ext>
-  -> returns /photos/<filename>
+  -> POST /api/photos (request signed upload form)
+  -> browser uploads directly to Neon Object Storage
+  -> POST /api/photos/complete (verify and save photo ID/key)
+  -> GET /api/photos/{id} (fresh signed URLs)
   -> frontend generates QR code
 ```
 
 ## Configuration
 
-### Frontend API base URL
+Set these variables in the Vercel project:
 
-Set with `VITE_API_BASE_URL` in `client/.env` if the API is hosted on a different origin.
+- `PhotoStorage__ServiceUrl`
+- `PhotoStorage__AccessKey`
+- `PhotoStorage__SecretKey`
+- `PhotoStorage__BucketName`
+- `PhotoStorage__Region`
+- `DATABASE_URL` (Neon PostgreSQL URI)
 
-When no value is set, Vite proxies `/api` and `/photos` according to `client/vite.config.ts`.
-
-### Backend public URL
-
-Set `PhotoStorage:PublicBaseUrl` in `server/appsettings.json` when the app is deployed. Leave it empty for local request-host resolution.
-
-Set allowed frontend origins under `Cors:Origins`.
+The Vercel project Root Directory must be `client`. Leave `VITE_API_BASE_URL` unset in Production so the frontend calls the same-origin Functions. Keep secrets in Vercel settings or the ignored local `.env.local` file, never in source control.
 
 ## Common Development Commands
 
 ```powershell
-# Frontend
-cd "f:\vs\photo poth\client"
-npm.cmd install
-npm.cmd run dev -- --host 0.0.0.0
-npm.cmd run build
-
-# Backend
-cd "f:\vs\photo poth"
-dotnet run --project server/server.csproj
-dotnet build server/server.csproj
+Set-Location client
+npm install
+npx --yes vercel@latest link
+npx --yes vercel@latest env pull .env.local
+npm run dev
+npm run build
+npm run lint
 ```
 
 ## Local URLs
 
-- Frontend: `http://localhost:5173`
-- LAN frontend: `http://<computer-ip>:5173`
-- Backend: `http://localhost:5184`
-- Health: `http://localhost:5184/api/health`
+- Local Vercel app and API: URL printed by `vercel dev`
+- Health: `<local-vercel-url>/api/health`
