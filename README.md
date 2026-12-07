@@ -14,10 +14,10 @@ A touch-first photo booth inspired by the supplied Sony WH-1000XM6 assessment br
 
 ```text
 client/  React + TypeScript + Vite; camera, canvas compositing, accessible kiosk screens
-server/  ASP.NET Core Web API; photo upload, persistent file storage, static photo delivery
+server/  ASP.NET Core Web API; photo upload, S3-compatible object storage, PostgreSQL photo lookup
 ```
 
-The browser creates the finished, single-photo frame with Canvas and uploads that JPEG to `POST /api/photos`. The API validates the JPEG/PNG signature, stores it under `server/wwwroot/photos/`, and returns its public download URL. `GET /api/health` is available for a health check. In development, Vite proxies `/api` and `/photos` to the API.
+The browser creates the finished, single-photo frame with Canvas and uploads that JPEG to `POST /api/photos`. The API validates the JPEG/PNG signature, stores it in S3-compatible object storage, and saves the photo ID and storage key in PostgreSQL so QR download links can request fresh signed URLs. `GET /api/health` is available for a health check. In development, Vite proxies `/api` and `/photos` to the API.
 
 ## Run locally
 
@@ -55,11 +55,24 @@ Build the API:
 dotnet build server\server.csproj
 ```
 
-## Kiosk and QR deployment
+## Production deployment
 
-Camera access and screen wake locks require HTTPS outside localhost. For an event, deploy the frontend and API on HTTPS and set `PhotoStorage__PublicBaseUrl` to the externally reachable API origin, for example `https://photos.example.com`. The QR code encodes this API-served download URL; it must not resolve to `localhost` or a hostname unavailable to guests' phones. Set `Cors__Origins__0` (and further indexed `Cors__Origins__1`, etc. as needed) to the exact frontend origins. Keep the kiosk device connected to power and disable its system-level sleep timer as a fallback.
+The frontend is deployed to Vercel at `https://client-rho-neon-16.vercel.app`. Vercel does not host this ASP.NET Core API as a Vercel Function, so the API runs as a Docker web service on Render; the `render.yaml` Blueprint defines that service. The Blueprint uses Render's smallest always-on paid web-service plan; the free plan suspends services after inactivity.
 
-Photos are written to `server/wwwroot/photos/`. Persist or back up this directory in a deployment, and apply an appropriate retention policy for event photos.
+1. In Render, create a **Blueprint** from this GitHub repository and apply `render.yaml`.
+2. In the new service's environment settings, provide `PhotoStorage__ServiceUrl`, `PhotoStorage__AccessKey`, and `PhotoStorage__SecretKey` for the S3-compatible bucket, plus `PhotoStorage__PostgresConnectionString` for PostgreSQL. These are required for photo uploads and QR photo lookups. Keep the values in the hosting dashboard, never in committed files.
+3. After Render deploys, check `https://<your-api-service>.onrender.com/api/health`.
+4. In Vercel project settings, add `VITE_API_BASE_URL` with the API origin only (for example `https://<your-api-service>.onrender.com`) for Production, then redeploy the frontend. This is a build-time variable.
+
+The Render Blueprint allows the existing Vercel production origin through CORS. If the Vercel project uses a different production domain, update `Cors__Origins__0` in Render to that exact origin. The QR code points to the permanent Vercel photo page; the API looks up the photo ID and issues fresh signed storage URLs when that page is opened. Photos remain available as long as they are retained in object storage and their PostgreSQL records remain present.
+
+The ignored local `server/appsettings.Development.json` contains deployment credentials; rotate its storage keys and database password before using them in hosting settings. The file is not tracked by Git.
+
+## Kiosk and QR usage
+
+Camera access and screen wake locks require HTTPS outside localhost. Set `VITE_API_BASE_URL` to the API origin and `Cors__Origins__0` (and further indexed `Cors__Origins__1`, etc. as needed) to the exact frontend origins. `PhotoStorage__PublicBaseUrl` is only for an externally accessible object-storage URL used for photo previews; leave it empty to use signed storage URLs. The QR code opens the frontend's `?photo=<id>` page, which retrieves fresh signed URLs from the API. Keep the kiosk device connected to power and disable its system-level sleep timer as a fallback.
+
+Photos are stored in the configured object-storage bucket. Configure an appropriate retention policy for event photos.
 
 ## Supplied brand assets
 
