@@ -1,18 +1,32 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { CameraScreen } from './components/CameraScreen'
+import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultScreen } from './components/ResultScreen'
 import { ReviewScreen } from './components/ReviewScreen'
+import { SketchRevealScreen } from './components/SketchRevealScreen'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { DownloadScreen } from './components/DownloadScreen'
 import { savePhoto, type SavedPhoto } from './services/photoApi'
 import './App.css'
 
-type BoothScreen = 'welcome' | 'camera' | 'review' | 'result'
+type BoothScreen = 'welcome' | 'camera' | 'processing' | 'sketch' | 'review' | 'result'
 
 function App() {
   const [screen, setScreen] = useState<BoothScreen>('welcome')
   const [capturedPhoto, setCapturedPhoto] = useState<Blob | null>(null)
+  const [transformedPhoto, setTransformedPhoto] = useState<Blob | null>(null)
   const [savedPhoto, setSavedPhoto] = useState<SavedPhoto | null>(null)
+
+  const completeTransformation = useCallback((photo: Blob) => {
+    setCapturedPhoto(null)
+    setTransformedPhoto(photo)
+    setScreen('sketch')
+  }, [])
+
+  const completeSketchReveal = useCallback(() => {
+    setScreen('review')
+  }, [])
+
   const downloadPhotoId = new URLSearchParams(window.location.search).get('photo')
 
   if (downloadPhotoId) {
@@ -21,7 +35,14 @@ function App() {
 
   function choosePhoto(photo: Blob) {
     setCapturedPhoto(photo)
-    setScreen('review')
+    setTransformedPhoto(null)
+    setScreen('processing')
+  }
+
+  function retakePhoto() {
+    setCapturedPhoto(null)
+    setTransformedPhoto(null)
+    setScreen('camera')
   }
 
   async function publishPhoto(photo: Blob) {
@@ -32,6 +53,7 @@ function App() {
 
   function startOver() {
     setCapturedPhoto(null)
+    setTransformedPhoto(null)
     setSavedPhoto(null)
     setScreen('welcome')
   }
@@ -40,11 +62,34 @@ function App() {
     return <CameraScreen onCapture={choosePhoto} onBack={startOver} />
   }
 
-  if (screen === 'review' && capturedPhoto) {
+  if (screen === 'processing' && capturedPhoto) {
+    return (
+      <ProcessingScreen
+        photo={capturedPhoto}
+        onComplete={completeTransformation}
+        onCancel={() => {
+          setCapturedPhoto(null)
+          setScreen('camera')
+        }}
+      />
+    )
+  }
+
+  if (screen === 'sketch' && transformedPhoto) {
+    return (
+      <SketchRevealScreen
+        photo={transformedPhoto}
+        onComplete={completeSketchReveal}
+        onCancel={retakePhoto}
+      />
+    )
+  }
+
+  if (screen === 'review' && transformedPhoto) {
     return (
       <ReviewScreen
-        photo={capturedPhoto}
-        onRetake={() => setScreen('camera')}
+        photo={transformedPhoto}
+        onRetake={retakePhoto}
         onSave={publishPhoto}
       />
     )

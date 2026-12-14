@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFramedPhoto } from '../lib/photoFrame'
+import { aiProviderMode } from '../services/aiImageService'
 import { SonyWordmark } from './SonyWordmark'
 
 interface ReviewScreenProps {
@@ -62,17 +63,21 @@ export function ReviewScreen({ photo, onRetake, onSave }: ReviewScreenProps) {
         <span className="flow-step"><i /> YOUR PORTRAIT</span>
       </header>
       <div className="flow-content review-content">
-        <section className="review-print" aria-label="Framed photo preview">
+        <section className="review-print" aria-label="Caricature preview">
           {previewUrl ? (
-            <img src={previewUrl} alt="Preview of your portrait in the For The Music photo frame" />
+            <img src={previewUrl} alt="Preview of your caricature in the For The Music photo frame" />
           ) : (
             <div className="print-loading" role="status">Preparing your portrait…</div>
           )}
-          <p>ONE PHOTO · FRAMED FOR YOU</p>
+          <p>AI CARICATURE · {aiProviderMode.toUpperCase()} MODE</p>
         </section>
         <section className="flow-panel review-panel">
+          <p className="eyebrow">YOUR PORTRAIT, REIMAGINED</p>
+          <h1>Your caricature<br /><span>is ready.</span></h1>
           <p className="flow-description">
-            Your portrait is framed in the spirit of For The Music. Take another look before we make your download ready.
+            {aiProviderMode === 'mock'
+              ? 'Mock mode uses a sample illustration. Your captured photo stays in this browser and is not sent to an AI service.'
+              : 'Take another look at your transformed portrait before saving it.'}
           </p>
           <div className="review-actions">
             <button className="button button-dark" onClick={() => void confirmPhoto()} disabled={!framedPhoto || isSaving} type="button">
@@ -84,7 +89,7 @@ export function ReviewScreen({ photo, onRetake, onSave }: ReviewScreenProps) {
             </button>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <p className="privacy-note">Your framed photo is stored so you can download it on your phone.</p>
+          <p className="privacy-note">Your framed caricature is stored so you can download it on your phone.</p>
         </section>
       </div>
       <footer className="flow-footer">INDEPENDENT CONCEPT · NOT AFFILIATED WITH SONY</footer>

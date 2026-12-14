@@ -31,33 +31,40 @@ export function DownloadScreen({ photoId }: DownloadScreenProps) {
   }, [photoId])
 
   return (
-    <main className="flow-screen result-screen">
+    <main className="flow-screen download-screen">
       <header className="flow-header">
         <SonyWordmark className="sony-logo" />
       </header>
-      <div className="flow-content result-content">
-        <section className="result-print" aria-label="Your framed portrait">
+      <section className="download-content" aria-label="Your photo download">
+        <div className="download-photo">
           {photo ? (
-            <img src={photo.previewUrl} alt="Your finished For The Music portrait" />
+            <img
+              src={photo.previewUrl}
+              alt="Your finished caricature portrait"
+              decoding="async"
+            />
           ) : (
-            <div className="print-loading" role="status">
+            <div className="download-photo-placeholder" role={error ? 'alert' : 'status'}>
               {error ? 'Your photo could not be loaded.' : 'Loading your photo…'}
             </div>
           )}
-        </section>
-        <section className="result-panel">
-          <h1>Your photo<br /><span>is ready.</span></h1>
-          <p className="flow-description">Download your framed photo to your phone.</p>
-          {photo ? (
-            <div className="result-actions">
-              <a className="button button-dark" href={photo.downloadUrl}>Download photo</a>
-              <a className="button button-light" href="/">Back to Photo Booth</a>
-            </div>
-          ) : error ? (
-            <p className="form-error" role="alert">{error}</p>
-          ) : null}
-        </section>
-      </div>
+        </div>
+        {(photo || error) && (
+          <div className="download-actions">
+            {photo && (
+              <a className="button button-dark download-button" href={photo.downloadUrl}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7 10 5 5 5-5" />
+                  <path d="M4 19h16" />
+                </svg>
+                Download photo
+              </a>
+            )}
+            <a className="download-back" href="/">Back to Photo Booth</a>
+          </div>
+        )}
+      </section>
       <footer className="flow-footer">INDEPENDENT CONCEPT · NOT AFFILIATED WITH SONY</footer>
     </main>
   )
