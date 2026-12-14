@@ -1588,3 +1588,447 @@
     font-size: 12px;
   }
 }
+
+.ai-processing-screen {
+  background: var(--white);
+}
+
+.ai-processing-content {
+  display: grid;
+  width: min(1120px, 100%);
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr);
+  align-items: center;
+  gap: clamp(36px, 7vw, 100px);
+  margin: 20px auto;
+}
+
+.ai-processing-art {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 430px);
+  margin: 0 auto;
+  border: 1px solid #e7e7e4;
+  background: var(--neutral);
+  box-shadow: 0 18px 48px #00000013;
+}
+
+.ai-processing-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.ai-processing-source {
+  filter: contrast(1.04) saturate(0.85);
+}
+
+.ai-scan-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #67d5ff, transparent);
+  box-shadow: 0 0 16px 3px #67d5ff88;
+  animation: ai-scan-sweep 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ai-scan-sweep {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 94%;
+    opacity: 0;
+  }
+}
+
+.ai-sample-label {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 8px 10px;
+  color: var(--white);
+  background: #000000c9;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.ai-processing-panel {
+  width: 100%;
+}
+
+.ai-processing-panel .eyebrow {
+  margin-bottom: 20px;
+}
+
+.ai-processing-panel h1 {
+  font-size: clamp(46px, 5vw, 72px);
+}
+
+.ai-processing-panel .flow-description {
+  margin: 22px 0 26px;
+}
+
+.ai-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ai-progress-percent {
+  color: var(--black);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.ai-progress-track {
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid #d5d5d1;
+  border-radius: 999px;
+  padding: 2px;
+  background: #efefec;
+  box-shadow: inset 0 1px 2px #00000010;
+}
+
+.ai-progress-bar {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #000000, #202b40 60%, #67d5ff);
+  transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ai-progress-bar::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, #ffffff66 50%, transparent 70%);
+  content: "";
+  animation: ai-progress-sheen 1.4s linear infinite;
+}
+
+@keyframes ai-progress-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.ai-progress-status {
+  min-height: 20px;
+  margin: 0;
+  color: var(--graphite);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ai-cancel-button {
+  min-height: 48px;
+  margin-top: 18px;
+  border: 1px solid #dededb;
+}
+
+.ai-processing-error .form-error {
+  margin-bottom: 14px;
+}
+
+.ai-processing-error .button {
+  min-height: 48px;
+}
+
+.download-screen {
+  min-height: 100svh;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--white);
+}
+
+.download-screen .flow-header {
+  width: min(100%, 920px);
+  margin: 0 auto;
+}
+
+.download-screen .sony-logo {
+  width: 82px;
+}
+
+.download-content {
+  display: flex;
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.5vh, 24px);
+  margin: 16px auto;
+}
+
+.download-photo {
+  display: grid;
+  width: min(100%, 620px);
+  max-height: 72svh;
+  place-items: center;
+}
+
+.download-photo > img {
+  display: block;
+  width: 100%;
+  max-height: 72svh;
+  border: 1px solid #eeeeec;
+  object-fit: contain;
+  box-shadow: 0 18px 48px #00000013;
+}
+
+.download-photo-placeholder {
+  display: grid;
+  width: min(100%, 620px);
+  aspect-ratio: 3 / 4;
+  place-items: center;
+  padding: 24px;
+  color: var(--graphite);
+  background: #f4f4f2;
+  font-size: 14px;
+  text-align: center;
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.download-button {
+  width: auto;
+  min-height: 40px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 0 20px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.download-back {
+  color: var(--graphite);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+  .ai-processing-screen {
+    padding: 18px 20px 14px;
+  }
+
+  .ai-processing-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    margin: 14px auto;
+  }
+
+  .ai-processing-art {
+    width: min(56vw, 230px);
+  }
+
+  .ai-processing-panel {
+    width: min(100%, 460px);
+    text-align: center;
+  }
+
+  .ai-processing-panel .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .ai-processing-panel h1 {
+    font-size: clamp(38px, 10vw, 54px);
+  }
+
+  .ai-processing-panel .flow-description {
+    margin: 14px 0 18px;
+  }
+
+  .ai-processing-panel .button {
+    min-height: 46px;
+  }
+
+  .ai-progress-status {
+    margin-bottom: 12px;
+  }
+
+  .download-screen {
+    padding: 14px 16px 12px;
+  }
+
+  .download-screen .sony-logo {
+    width: 72px;
+  }
+
+  .download-content {
+    gap: 14px;
+    margin: 12px auto;
+  }
+
+  .download-photo,
+  .download-photo > img {
+    max-height: 68svh;
+  }
+
+  .download-button {
+    min-height: 38px;
+    padding: 0 18px;
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 560px) {
+  .ai-processing-art {
+    width: min(35vw, 270px);
+  }
+
+  .download-photo,
+  .download-photo > img {
+    max-height: 60svh;
+  }
+}
+
+.sketch-screen {
+  background: var(--white);
+}
+
+.sketch-content {
+  display: grid;
+  width: min(1120px, 100%);
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr);
+  align-items: center;
+  gap: clamp(36px, 7vw, 100px);
+  margin: 20px auto;
+}
+
+.sketch-stage {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 430px);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border: 1px solid #e7e7e4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 22px 54px #00000018;
+}
+
+.sketch-canvas,
+.sketch-final-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-final-image {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sketch-final-image.is-visible {
+  opacity: 1;
+}
+
+.sketch-panel {
+  width: 100%;
+}
+
+.sketch-panel .eyebrow {
+  margin-bottom: 20px;
+}
+
+.sketch-panel h1 {
+  font-size: clamp(46px, 5vw, 72px);
+}
+
+.sketch-panel .flow-description {
+  margin: 22px 0 26px;
+}
+
+.sketch-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sketch-actions .button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+@media (max-width: 680px) {
+  .sketch-screen {
+    padding: 18px 20px 14px;
+  }
+
+  .sketch-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    margin: 14px auto;
+  }
+
+  .sketch-stage {
+    width: min(68vw, 260px);
+  }
+
+  .sketch-panel {
+    width: min(100%, 460px);
+    text-align: center;
+  }
+
+  .sketch-panel .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .sketch-panel h1 {
+    font-size: clamp(38px, 10vw, 54px);
+  }
+
+  .sketch-panel .flow-description {
+    margin: 14px 0 18px;
+  }
+
+  .sketch-actions .button {
+    min-height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch-final-image,
+  .ai-scan-line,
+  .ai-progress-bar,
+  .ai-progress-bar::after {
+    animation: none;
+    transition: none;
+  }
+}
